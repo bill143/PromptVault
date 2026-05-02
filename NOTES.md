@@ -29,3 +29,23 @@ Confirmed differences relevant to this codebase:
 ## Asset catalog count
 
 The catalog total is the source of truth in the DB (`SELECT COUNT(*) FROM assets WHERE is_approved = true`). Do not hardcode counts in marketing copy — surface them from the API.
+
+## Local dev environment quirks
+
+- **`python3` is not on PATH** in this Windows dev environment; only `python` works. Browser-automation libraries (`playwright`, `selenium`, `browser-use`) are not installed. Don't assume Python-based browser tooling is available without verifying first. For UI repro work, the human at the keyboard is the browser — surface a request for a manual repro rather than installing 200MB of tooling on a one-off basis.
+
+## Modal tab reset bug (tracked in `qc/modal-tabs`)
+
+**Symptom:** clicking the AI Analysis or Install tab in `AssetModal` silently fails — the active-tab indicator and panel content stay on Content. Reported in initial QC and confirmed via fiber-state probing (tab transitions to the clicked value for ~50–100 ms, then is forcibly reset to `content`).
+
+**Root cause:** the state-reset `useEffect` in `src/components/assets/AssetModal.tsx` was originally written with the dep array `[asset, onClose]`. The parent (`LibraryContent` in `src/app/library/page.tsx`) passes `onClose` as an inline arrow:
+
+```tsx
+<AssetModal asset={selectedAsset} onClose={() => setSelectedAsset(null)} ... />
+```
+
+That arrow is a fresh function reference on every parent render, and the parent re-renders frequently (Clerk's `useUser()` and Next's `useSearchParams()` both tick the parent on subscription updates). Each parent re-render → new `onClose` ref → effect re-fires → `setTab('content')` runs → user is trapped on Content.
+
+**Fix (applied in `qc/modal-tabs`):** narrow the dep array to `[asset?.id]`, which only changes when the user actually navigates to a different asset. Asset object identity and `onClose` reference are intentionally **not** in the dep array.
+
+**Do not** re-add `asset` (full object) or `onClose` to this dep array, even if `react-hooks/exhaustive-deps` flags it. If you need new state to reset on asset change, add it inside the same effect — do **not** spawn a second effect with a wider dep array. The inline comment on the effect points to this NOTES.md entry; keep that comment in sync if the reasoning changes.
