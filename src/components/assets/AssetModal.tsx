@@ -26,6 +26,11 @@ export function AssetModal({ asset, onClose, userTier = 1, userIndustries = [], 
 
   useEffect(() => { setSaved(isSaved) }, [isSaved])
 
+  // Reset to Content tab only when navigating to a different asset.
+  // Do NOT depend on `asset` (object identity) or `onClose` (inline arrow):
+  // the parent re-renders frequently (Clerk useUser, Next useSearchParams)
+  // and unstable refs would re-fire this effect every render and trap
+  // the user on the Content tab. See NOTES.md → "Modal tab reset bug".
   useEffect(() => {
     if (!asset) return
     setTab('content')
@@ -41,7 +46,8 @@ export function AssetModal({ asset, onClose, userTier = 1, userIndustries = [], 
       document.removeEventListener('keydown', handleKey)
       document.body.style.overflow = ''
     }
-  }, [asset, onClose])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional; see comment above
+  }, [asset?.id])
 
   if (!asset) return null
 
@@ -114,6 +120,7 @@ export function AssetModal({ asset, onClose, userTier = 1, userIndustries = [], 
             <div className="flex items-center gap-2 flex-shrink-0">
               {/* Save button in modal */}
               <button
+                type="button"
                 onClick={handleSave}
                 disabled={saving}
                 title={saved ? 'Remove from saved' : 'Save to collection'}
@@ -126,6 +133,7 @@ export function AssetModal({ asset, onClose, userTier = 1, userIndustries = [], 
                 {saved ? '★ Saved' : '☆ Save'}
               </button>
               <button
+                type="button"
                 onClick={onClose}
                 className="bg-[#1a1a26] border border-[#2a2848] text-[#9d9bc4] rounded-lg px-3 py-1.5 text-sm hover:border-[#3d3b6e] transition-colors"
               >
@@ -151,7 +159,7 @@ export function AssetModal({ asset, onClose, userTier = 1, userIndustries = [], 
           {/* Tabs */}
           <div className="flex gap-1 border-b border-[#2a2848] -mx-6 px-6">
             {(['content', 'ai', 'install'] as const).map(t => (
-              <button key={t} onClick={() => setTab(t)}
+              <button key={t} type="button" onClick={() => setTab(t)}
                 className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors capitalize ${
                   tab === t ? 'border-[#7c6aff] text-[#7c6aff]' : 'border-transparent text-[#9d9bc4] hover:text-[#f0eeff]'
                 }`}>
