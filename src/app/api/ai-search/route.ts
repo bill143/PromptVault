@@ -41,7 +41,55 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ error: 'Invalid mode' }, { status: 400 })
   } catch (error: any) {
-    console.error('AI search error:', error)
-    return NextResponse.json({ error: 'AI service error. Please try again.' }, { status: 500 })
+    // Map upstream Anthropic API errors to actionable HTTP statuses + UI messages.
+    // See NOTES.md → "AI Search error mapping" for the runbook.
+    const upstreamStatus: number | undefined = error?.status
+    const upstreamType: string | undefined =
+      error?.error?.error?.type ?? error?.error?.type
+    const upstreamMessage: string =
+      error?.error?.error?.message ?? error?.error?.message ?? error?.message ?? ''
+
+    // Sanitized server log: status + type + first 240 chars of message only.
+    // Do NOT log the full error object — Anthropic responses can echo request
+    // bodies in some edge cases, and request bodies contain user prompts.
+    console.error('[ai-search] upstream error:', {
+      status: upstreamStatus,
+      type: upstreamType,
+      message: upstreamMessage.slice(0, 240),
+    })
+
+    // Anthropic returns a 400 invalid_request_error when the account is
+    // out of credits. Treat that as 503 (service unavailable) from our side.
+    if (
+      upstreamType === 'invalid_request_error' &&
+      /credit balance/i.test(upstreamMessage)
+    ) {
+      return NextResponse.json(
+        { error: 'AI search is temporarily over its budget. Please try again later.' },
+        { status: 503 }
+      )
+    }
+    if (upstreamType === 'rate_limit_error') {
+      return NextResponse.json(
+        { error: 'AI search is busy right now — please try again in a moment.' },
+        { status: 429 }
+      )
+    }
+    if (upstreamType === 'overloaded_error') {
+      return NextResponse.json(
+        { error: 'AI search is busy right now — please try again in a moment.' },
+        { status: 503 }
+      )
+    }
+    if (upstreamType === 'authentication_error') {
+      return NextResponse.json(
+        { error: 'AI search is misconfigured. Please contact support.' },
+        { status: 500 }
+      )
+    }
+    return NextResponse.json(
+      { error: 'AI search encountered an unexpected error. Please try again.' },
+      { status: 502 }
+    )
   }
 }
