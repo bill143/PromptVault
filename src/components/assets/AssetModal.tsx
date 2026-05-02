@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { TypeBadge, RarityBadge, TierBadge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { useToast } from '@/components/ui/Toast'
 import { getVSCodeInstallUrl } from '@/lib/utils'
 import type { Asset } from '@/types'
 
@@ -23,6 +24,7 @@ export function AssetModal({ asset, onClose, userTier = 1, userIndustries = [], 
   const [saved, setSaved] = useState(isSaved)
   const [saving, setSaving] = useState(false)
   const overlayRef = useRef<HTMLDivElement>(null)
+  const { toast } = useToast()
 
   useEffect(() => { setSaved(isSaved) }, [isSaved])
 
@@ -88,11 +90,16 @@ export function AssetModal({ asset, onClose, userTier = 1, userIndustries = [], 
     }
   }
 
-  function handleCopy() {
+  async function handleCopy() {
     if (!asset) return
-    navigator.clipboard.writeText(asset.content)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    try {
+      await navigator.clipboard.writeText(asset.content)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+      toast('Copied to clipboard')
+    } catch {
+      toast('Could not copy — your browser blocked clipboard access.', 'error')
+    }
   }
 
   const vsCodeUrl = getVSCodeInstallUrl(asset.type, `https://raw.githubusercontent.com/promptvault/assets/main/${asset.id}.md`)

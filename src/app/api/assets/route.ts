@@ -53,15 +53,21 @@ export async function GET(request: NextRequest) {
     const orderMap: Record<string,string> = { popular:'saves DESC', likes:'likes DESC', az:'title ASC', newest:'created_at DESC' }
     const orderBy = orderMap[sort] || 'created_at DESC'
 
-    const [rows, countRows] = await Promise.all([
+    const [rows, countRows, catalogRows] = await Promise.all([
       query(`SELECT * FROM assets ${where} ORDER BY ${orderBy} LIMIT ${limit} OFFSET ${offset}`, params),
       query(`SELECT COUNT(*) as total FROM assets ${where}`, params),
+      query(`SELECT COUNT(*) as total FROM assets WHERE is_approved = true AND tier <= $1`, [userTier]),
     ])
 
     return NextResponse.json({
       success: true,
       data: rows,
-      meta: { total: parseInt(String(countRows[0]?.total || '0')), page, limit },
+      meta: {
+        total: parseInt(String(countRows[0]?.total || '0')),
+        catalogTotal: parseInt(String(catalogRows[0]?.total || '0')),
+        page,
+        limit,
+      },
     })
   } catch (error: any) {
     console.error('GET /api/assets error:', error)
