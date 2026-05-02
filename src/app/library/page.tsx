@@ -41,6 +41,7 @@ function LibraryContent() {
 
   const [assets, setAssets] = useState<Asset[]>([])
   const [total, setTotal] = useState(0)
+  const [catalogTotal, setCatalogTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selectedAsset, setSelectedAsset] = useState<Asset | null>(null)
@@ -85,6 +86,9 @@ function LibraryContent() {
       const data = await res.json()
       setAssets(data.data || [])
       setTotal(data.meta?.total || 0)
+      if (typeof data.meta?.catalogTotal === 'number') {
+        setCatalogTotal(data.meta.catalogTotal)
+      }
     } catch (err: any) {
       setError(err.message || 'Failed to load assets. Please try again.')
       setAssets([])
@@ -142,7 +146,7 @@ function LibraryContent() {
           {/* Stats bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
             {[
-              { label: 'Total Assets', value: loading ? '…' : total, color: 'text-[#7c6aff]', sub: 'In library' },
+              { label: 'Total Assets', value: catalogTotal || (loading ? '…' : total), color: 'text-[#7c6aff]', sub: 'In library' },
               { label: 'Your Access', value: loading ? '…' : ['—','Starter','Pro','Elite'][userTier] ?? 'Starter', color: 'text-[#06d6a0]', sub: userTier === 3 ? 'Full access' : 'Upgrade for more' },
               { label: 'Showing', value: loading ? '…' : assets.length, color: 'text-[#f59e0b]', sub: 'This page' },
               { label: 'Saved', value: savedIds.size, color: 'text-[#9d9bc4]', sub: 'Your collection' },

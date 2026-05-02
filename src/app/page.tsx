@@ -1,11 +1,16 @@
 import Link from 'next/link'
+import { query } from '@/lib/db'
 
-const STATS = [
-  { num: '321+', label: 'AI Assets', desc: 'Real production prompts' },
-  { num: '73', label: 'Platforms', desc: 'Cursor, Claude, GPT & more' },
-  { num: '8', label: 'Asset Types', desc: 'Agents, tools, skills & more' },
-  { num: '86', label: 'Sources', desc: 'Repos & platforms crawled' },
-]
+async function getCatalogCount(): Promise<number> {
+  try {
+    const rows = await query<{ total: string }>(
+      'SELECT COUNT(*) as total FROM assets WHERE is_approved = true'
+    )
+    return parseInt(rows[0]?.total || '0')
+  } catch {
+    return 0
+  }
+}
 
 const FEATURES = [
   { icon: '✦', color: '#7c6aff', title: 'God-Tier AI Search', desc: 'Describe what you need in plain English. Claude reads every asset and returns ranked, industry-personalized results in seconds.' },
@@ -39,7 +44,17 @@ const TIERS = [
 
 const PLATFORMS = ['Cursor', 'Claude', 'Windsurf', 'Lovable', 'Devin', 'GPT-5', 'Manus', 'v0', 'Replit', 'Kiro', 'Gemini', 'Grok', 'Bolt', 'Zed', 'Warp']
 
-export default function LandingPage() {
+export default async function LandingPage() {
+  const catalogCount = await getCatalogCount()
+  const assetCountLabel = catalogCount > 0 ? `${catalogCount}+` : '300+'
+
+  const STATS = [
+    { num: assetCountLabel, label: 'AI Assets', desc: 'Real production prompts' },
+    { num: '73', label: 'Platforms', desc: 'Cursor, Claude, GPT & more' },
+    { num: '8', label: 'Asset Types', desc: 'Agents, tools, skills & more' },
+    { num: '86', label: 'Sources', desc: 'Repos & platforms crawled' },
+  ]
+
   return (
     <div className="min-h-screen bg-[#0a0a0f] text-[#f0eeff] overflow-x-hidden">
 
@@ -81,7 +96,7 @@ export default function LandingPage() {
           {/* Badge */}
           <div className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full border border-[#7c6aff]/30 bg-[#7c6aff]/08 text-sm text-[#7c6aff] mb-8">
             <span className="w-2 h-2 rounded-full bg-[#06d6a0] animate-pulse-dot" />
-            <span className="font-medium">321 Real AI Assets — Live & Growing</span>
+            <span className="font-medium">{catalogCount > 0 ? catalogCount : '300+'} Real AI Assets — Live & Growing</span>
           </div>
 
           {/* Headline */}
@@ -183,7 +198,7 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             {[
               { step: '01', title: 'Tell us your industry', desc: 'One-time setup. Every result adapts to your professional context forever.', color: '#7c6aff' },
-              { step: '02', title: 'Describe what you need', desc: 'Type in plain English. Our God-tier AI reads 321+ assets and ranks the best matches.', color: '#a855f7' },
+              { step: '02', title: 'Describe what you need', desc: `Type in plain English. Our God-tier AI reads ${assetCountLabel} assets and ranks the best matches.`, color: '#a855f7' },
               { step: '03', title: 'Explore & analyze', desc: 'Open any asset. Ask AI why it works, how to adapt it, what makes it effective.', color: '#06d6a0' },
               { step: '04', title: 'Deploy instantly', desc: 'Copy, one-click install to VS Code, or pull via MCP from your AI editor.', color: '#f59e0b' },
             ].map((s, i) => (

@@ -39,7 +39,7 @@ export function Sidebar() {
       <nav className="flex-1 overflow-y-auto py-3">
         <div className="px-3 mb-4">
           {NAV_ITEMS.map(item => (
-            <Link key={item.href} href={item.href}
+            <Link key={item.href} href={item.href} prefetch={false}
               className={cn('flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors mb-0.5',
                 pathname === item.href || pathname?.startsWith(item.href + '/')
                   ? 'bg-[#7c6aff]/15 text-[#7c6aff]'
@@ -53,7 +53,7 @@ export function Sidebar() {
         <div className="px-3">
           <p className="px-3 py-1 text-[10px] font-bold text-[#5a5880] uppercase tracking-widest mb-1">Filter by Type</p>
           {TYPE_FILTERS.map(item => (
-            <Link key={item.type} href={`/library?type=${encodeURIComponent(item.type)}`}
+            <Link key={item.type} href={`/library?type=${encodeURIComponent(item.type)}`} prefetch={false}
               className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs text-[#9d9bc4] hover:bg-[#1a1a26] hover:text-[#f0eeff] transition-colors mb-0.5">
               <span className="w-4 text-center">{item.icon}</span>{item.label}
             </Link>
